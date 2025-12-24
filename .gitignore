@@ -1,0 +1,14 @@
+.env
+*.session
+*.session-journal
+*.db
+*.db-journal
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.vscode/
+.idea/
+.DS_Store
+*.log
+migrate_add_notes.py

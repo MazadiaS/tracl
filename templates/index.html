@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apartment Tracker</title>
+    <style>
+        /* ========================================
+           DARK MODE THEME
+           ======================================== */
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-card: #0f3460;
+            --text-primary: #eee;
+            --text-secondary: #aaa;
+            --accent: #e94560;
+            --accent-hover: #ff6b6b;
+            --success: #4ecca3;
+            --warning: #ffc107;
+            --border: #2a2a4a;
+            --input-bg: #252545;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ========================================
+           LAYOUT
+           ======================================== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            color: var(--accent);
+            font-size: 1.8rem;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .stat {
+            background: var(--bg-secondary);
+            padding: 8px 16px;
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* ========================================
+           FILTERS & CONTROLS
+           ======================================== */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        select, input[type="text"], input[type="number"] {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        /* ========================================
+           TABLE
+           ======================================== */
+        .table-container {
+            overflow-x: auto;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-card);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        tr:hover {
+            background: rgba(233, 69, 96, 0.05);
+        }
+
+        /* Status badges */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-virgin { background: #2d3748; color: #a0aec0; }
+        .status-chatted_waiting { background: #2c5282; color: #90cdf4; }
+        .status-called_waiting { background: #553c9a; color: #d6bcfa; }
+        .status-taken { background: #22543d; color: #9ae6b4; }
+        .status-archived { background: #4a5568; color: #cbd5e0; }
+
+        /* Links */
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .action-btn.delete:hover {
+            border-color: #f56565;
+            color: #f56565;
+        }
+
+        /* ========================================
+           MODAL
+           ======================================== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+        }
+
+        .form-group textarea {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .required::after {
+            content: " *";
+            color: var(--accent);
+        }
+
+        /* ========================================
+           ALERTS & MESSAGES
+           ======================================== */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-error {
+            background: rgba(245, 101, 101, 0.2);
+            border: 1px solid #f56565;
+            color: #feb2b2;
+        }
+
+        .alert-success {
+            background: rgba(72, 187, 120, 0.2);
+            border: 1px solid #48bb78;
+            color: #9ae6b4;
+        }
+
+        /* ========================================
+           EMPTY STATE
+           ======================================== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        /* Price formatting */
+        .price {
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        /* Truncate long text */
+        .truncate {
+            max-width: 150px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>Apartment Tracker</h1>
+            </div>
+            <div class="stats-bar" id="statsBar">
+                <!-- Stats loaded dynamically -->
+            </div>
+        </header>
+
+        <!-- Alert messages -->
+        <div class="alert alert-error" id="errorAlert"></div>
+        <div class="alert alert-success" id="successAlert"></div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn" onclick="openAddModal()">+ Add Apartment</button>
+
+            <div class="filter-group">
+                <label>Status:</label>
+                <select id="filterStatus" onchange="loadApartments()">
+                    <option value="">All</option>
+                    <option value="virgin">Virgin</option>
+                    <option value="chatted_waiting">Chatted</option>
+                    <option value="called_waiting">Called</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label>District:</label>
+                <select id="filterDistrict" onchange="loadApartments()">
+                    <option value="">All</option>
+                    <option value="Mirobod">Mirobod</option>
+                    <option value="MirzoUlugbek">MirzoUlugbek</option>
+                    <option value="Yunusabad">Yunusabad</option>
+                    <option value="Yakkasaray">Yakkasaray</option>
+                    <option value="Shaykhontohur">Shaykhontohur</option>
+                    <option value="Yashnobod">Yashnobod</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>District</th>
+                        <th>Price</th>
+                        <th>Phone</th>
+                        <th>Telegram</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="apartmentsTable">
+                    <!-- Data loaded dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Apartment</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="apartmentForm">
+                    <input type="hidden" id="apartmentId">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="required">District</label>
+                            <select id="district" required>
+                                <option value="">Select District</option>
+                                <option value="Mirobod">Mirobod</option>
+                                <option value="MirzoUlugbek">MirzoUlugbek</option>
+                                <option value="Yunusabad">Yunusabad</option>
+                                <option value="Yakkasaray">Yakkasaray</option>
+                                <option value="Shaykhontohur">Shaykhontohur</option>
+                                <option value="Yashnobod">Yashnobod</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="required">Price (USD)</label>
+                            <input type="number" id="price_usd" required placeholder="e.g., 400">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="required">Phone</label>
+                        <input type="text" id="phone" required placeholder="e.g., +998901234567">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="required">Telegram Link</label>
+                        <input type="text" id="telegram_link" required placeholder="e.g., https://t.me/channel/123">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Telegram Username</label>
+                        <input type="text" id="telegram_username" placeholder="e.g., @landlord">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Address/Area</label>
+                        <input type="text" id="address_area" placeholder="e.g., Near metro station">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select id="status">
+                            <option value="virgin">Virgin (New)</option>
+                            <option value="chatted_waiting">Chatted - Waiting</option>
+                            <option value="called_waiting">Called - Waiting</option>
+                            <option value="taken">Taken</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="notes" placeholder="Any additional notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn" onclick="saveApartment()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // API FUNCTIONS
+        // ========================================
+
+        const API_BASE = '/api';
+
+        async function apiCall(endpoint, options = {}) {
+            const response = await fetch(`${API_BASE}${endpoint}`, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || data.details || 'API Error');
+            }
+
+            return data;
+        }
+
+        // ========================================
+        // UI HELPERS
+        // ========================================
+
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 5000);
+        }
+
+        function showSuccess(message) {
+            const alert = document.getElementById('successAlert');
+            alert.textContent = message;
+            alert.classList.add('show');
+            setTimeout(() => alert.classList.remove('show'), 3000);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function formatStatus(status) {
+            const labels = {
+                'virgin': 'Virgin',
+                'chatted_waiting': 'Chatted',
+                'called_waiting': 'Called',
+                'taken': 'Taken',
+                'archived': 'Archived'
+            };
+            return labels[status] || status;
+        }
+
+        // ========================================
+        // LOAD DATA
+        // ========================================
+
+        async function loadApartments() {
+            try {
+                const status = document.getElementById('filterStatus').value;
+                const district = document.getElementById('filterDistrict').value;
+
+                let query = '?';
+                if (status) query += `status=${status}&`;
+                if (district) query += `district=${encodeURIComponent(district)}&`;
+
+                const data = await apiCall(`/apartments${query}`);
+                renderApartments(data.apartments);
+            } catch (err) {
+                showError('Failed to load apartments: ' + err.message);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const stats = await apiCall('/stats');
+                const statsBar = document.getElementById('statsBar');
+
+                const total = stats.total || 0;
+                const virgin = stats.by_status?.virgin || 0;
+                const waiting = (stats.by_status?.chatted_waiting || 0) + (stats.by_status?.called_waiting || 0);
+
+                statsBar.innerHTML = `
+                    <div class="stat">Total: <span class="stat-value">${total}</span></div>
+                    <div class="stat">New: <span class="stat-value">${virgin}</span></div>
+                    <div class="stat">Waiting: <span class="stat-value">${waiting}</span></div>
+                `;
+            } catch (err) {
+                console.error('Failed to load stats:', err);
+            }
+        }
+
+        // Districts are now hardcoded in HTML - no need to load dynamically
+
+        function renderApartments(apartments) {
+            const tbody = document.getElementById('apartmentsTable');
+
+            if (apartments.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <h3>No apartments found</h3>
+                                <p>Add your first apartment or adjust the filters.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = apartments.map(apt => `
+                <tr>
+                    <td>#${apt.id}</td>
+                    <td>${apt.district ? escapeHtml(apt.district) : '<span style="color: #666">-</span>'}</td>
+                    <td class="price">${apt.price_value ? (apt.price_currency || '$') + apt.price_value : '<span style="color: #666">-</span>'}</td>
+                    <td>${apt.phone ? `<a href="tel:${apt.phone}">${escapeHtml(apt.phone)}</a>` : '<span style="color: #666">-</span>'}</td>
+                    <td>
+                        ${apt.telegram_link ? `<a href="${escapeHtml(apt.telegram_link)}" target="_blank">Link</a>` : '<span style="color: #666">-</span>'}
+                        ${apt.telegram_username ? `<br><small>@${escapeHtml(apt.telegram_username)}</small>` : ''}
+                    </td>
+                    <td>
+                        <span class="status-badge status-${apt.status}">${formatStatus(apt.status)}</span>
+                    </td>
+                    <td class="truncate" title="${escapeHtml(apt.notes || '')}">${escapeHtml(apt.notes || '-')}</td>
+                    <td><small>${formatDate(apt.created_at)}</small></td>
+                    <td>
+                        <div class="actions">
+                            <button class="action-btn" onclick="editApartment(${apt.id})">Edit</button>
+                            <button class="action-btn" onclick="quickStatus(${apt.id}, '${apt.status}')">Status</button>
+                            <button class="action-btn delete" onclick="deleteApartment(${apt.id})">Del</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========================================
+        // MODAL FUNCTIONS
+        // ========================================
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add Apartment';
+            document.getElementById('apartmentForm').reset();
+            document.getElementById('apartmentId').value = '';
+            document.getElementById('modal').classList.add('active');
+        }
+
+        async function editApartment(id) {
+            try {
+                const response = await apiCall(`/apartments/${id}`);
+                const apt = response.apartment;
+
+                document.getElementById('modalTitle').textContent = 'Edit Apartment';
+                document.getElementById('apartmentId').value = apt.id;
+                document.getElementById('district').value = apt.district || '';
+                document.getElementById('price_usd').value = apt.price_value || '';
+                document.getElementById('phone').value = apt.phone || '';
+                document.getElementById('telegram_link').value = apt.telegram_link || '';
+                document.getElementById('telegram_username').value = apt.telegram_username || '';
+                document.getElementById('address_area').value = apt.address || '';
+                document.getElementById('status').value = apt.status || 'virgin';
+                document.getElementById('notes').value = apt.notes || '';
+
+                document.getElementById('modal').classList.add('active');
+            } catch (err) {
+                showError('Failed to load apartment: ' + err.message);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        async function saveApartment() {
+            const id = document.getElementById('apartmentId').value;
+            const data = {
+                district: document.getElementById('district').value,
+                price_usd: parseFloat(document.getElementById('price_usd').value),
+                phone: document.getElementById('phone').value,
+                telegram_link: document.getElementById('telegram_link').value,
+                telegram_username: document.getElementById('telegram_username').value || null,
+                address_area: document.getElementById('address_area').value || null,
+                status: document.getElementById('status').value,
+                notes: document.getElementById('notes').value || null
+            };
+
+            try {
+                if (id) {
+                    await apiCall(`/apartments/${id}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(data)
+                    });
+                    showSuccess('Apartment updated successfully!');
+                } else {
+                    await apiCall('/apartments', {
+                        method: 'POST',
+                        body: JSON.stringify(data)
+                    });
+                    showSuccess('Apartment added successfully!');
+                }
+
+                closeModal();
+                loadApartments();
+                loadStats();
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        async function deleteApartment(id) {
+            if (!confirm('Are you sure you want to delete this apartment?')) {
+                return;
+            }
+
+            try {
+                await apiCall(`/apartments/${id}`, { method: 'DELETE' });
+                showSuccess('Apartment deleted!');
+                loadApartments();
+                loadStats();
+            } catch (err) {
+                showError('Failed to delete: ' + err.message);
+            }
+        }
+
+        async function quickStatus(id, currentStatus) {
+            const statuses = ['virgin', 'chatted_waiting', 'called_waiting', 'taken', 'archived'];
+            const labels = ['Virgin', 'Chatted', 'Called', 'Taken', 'Archive'];
+
+            const newStatus = prompt(
+                `Current: ${formatStatus(currentStatus)}\n\nEnter new status:\n1 = Virgin\n2 = Chatted\n3 = Called\n4 = Taken\n5 = Archive`
+            );
+
+            const statusIndex = parseInt(newStatus) - 1;
+            if (isNaN(statusIndex) || statusIndex < 0 || statusIndex >= statuses.length) {
+                return;
+            }
+
+            try {
+                await apiCall(`/apartments/${id}/status`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ status: statuses[statusIndex] })
+                });
+                showSuccess('Status updated!');
+                loadApartments();
+                loadStats();
+            } catch (err) {
+                showError('Failed to update status: ' + err.message);
+            }
+        }
+
+        // ========================================
+        // KEYBOARD SHORTCUTS
+        // ========================================
+
+        document.addEventListener('keydown', (e) => {
+            // Escape to close modal
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+            // Ctrl/Cmd + N to add new
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                e.preventDefault();
+                openAddModal();
+            }
+        });
+
+        // ========================================
+        // INIT
+        // ========================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadApartments();
+            loadStats();
+        });
+    </script>
+</body>
+</html>
